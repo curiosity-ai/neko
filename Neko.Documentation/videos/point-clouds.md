@@ -15,7 +15,7 @@ turns from one view to another; the camera can dive into one piece while its
 points become the next drawing; a whole drawing can gather into one node of the
 next.
 
-[!video src="/videos/assets/point-cloud.mp4" link="/videos/samples/point-cloud" title="From the aircraft to one screw" description="The sample: ten SVG drawings and one cloud of 2,600 points, from an aircraft turning between three views, into an engine, a fan, a blade, its retainer and a screw, and out to the records the screw is linked to. Paper, ink and deep blue grounds show the three treatments."]
+[!video src="/videos/assets/point-cloud.mp4" poster="/videos/assets/point-cloud-poster.jpg" link="/videos/samples/point-cloud" title="From the aircraft to one screw" description="The sample: ten SVG drawings and one cloud of 2,600 points, from an aircraft turning between three views, into an engine, a fan, a blade, its retainer and a screw, and out to the records the screw is linked to. Paper, ink and deep blue grounds show the three treatments."]
 
 ## A scene with points
 
