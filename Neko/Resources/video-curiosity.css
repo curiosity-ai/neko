@@ -306,3 +306,13 @@
 /* The foot stays on the copy's side of a painted panel. */
 [data-video-theme="curiosity"] .nv-scene:not([data-layout="cover"]):not([data-layout="closing"]):not([data-layout="full"]):not([data-layout="bleed"]):not([data-layout="number"]):has(.nv-art[data-painted="true"]) .nv-foot { right: calc(42% + 64px); }
 [data-video-theme="curiosity"] .nv-scene[data-layout="number"]:has(.nv-art[data-painted="true"]) .nv-foot { right: calc(26% + 64px); }
+
+/* ---------- the point cloud ---------- */
+
+/* The words take the left of the frame, the drawing the right (video-points.js draws it). */
+[data-video-theme="curiosity"] .nv-scene[data-points] .nv-cam { padding-right: 1184px; }
+[data-video-theme="curiosity"] body[data-portrait="true"] .nv-scene[data-points] .nv-cam { padding-right: 128px; padding-bottom: 1100px; }
+[data-video-theme="curiosity"] .nv-scene[data-points] h1 { font-size: 88px; }
+[data-video-theme="curiosity"] .nv-scene[data-points] h2 { font-size: 68px; }
+[data-video-theme="curiosity"] .nv-scene[data-points] :is(p, li) { font-size: 28px; }
+[data-video-theme="curiosity"] .nv-scene[data-points] .nv-foot { right: 128px; }

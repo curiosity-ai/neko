@@ -46,15 +46,20 @@ namespace Neko.Builder
             var body = new StringBuilder();
             body.AppendLine("<div class=\"nv-viewport\" id=\"nv-viewport\">");
             body.AppendLine($"<div class=\"nv-stage\" id=\"nv-stage\" style=\"width:{options.Width}px;height:{options.Height}px\" role=\"img\" aria-label=\"{EscapeHtmlAttr(title)}\">");
+            var points = CollectVideoPoints(scenes, sourcePath);
             for (int i = 0; i < scenes.Count; i++)
             {
-                RenderVideoScene(body, scenes[i], options, i, scenes.Count);
+                RenderVideoScene(body, scenes[i], options, i, scenes.Count, points.Index);
             }
+            // The point cloud: one canvas over every scene, painted from the video's clock (video-points.js).
+            if (points.Library.Length > 0) body.AppendLine("<canvas class=\"nv-points\" aria-hidden=\"true\"></canvas>");
             body.AppendLine("<div class=\"nv-wash\" aria-hidden=\"true\"></div>");
             if (options.Vignette) body.AppendLine("<div class=\"nv-vignette\" aria-hidden=\"true\"></div>");
             if (options.Grain) body.AppendLine("<div class=\"nv-grain\" aria-hidden=\"true\"></div>");
             RenderVideoBrand(body, options);
             body.AppendLine("</div>");
+            // The drawings the point cloud samples: laid out (so their shapes can be measured) but never seen.
+            if (points.Library.Length > 0) body.AppendLine("<div class=\"nv-points-lib\" aria-hidden=\"true\">" + points.Library + "</div>");
             // The voice-over's subtitle: part of the preview, outside the stage, so never filmed.
             if (document.Narration != null) body.AppendLine("<div class=\"nv-subtitle\" id=\"nv-subtitle\" aria-live=\"polite\"></div>");
             body.AppendLine("</div>");
@@ -81,6 +86,7 @@ namespace Neko.Builder
             var scanHtml = page.ToString();
             // The painters (the brand's drawn motion) come before the runtime that calls them.
             page.AppendLine(StandaloneAssets.Script(StandaloneAssets.Text("video-paint.js")));
+            if (points.Library.Length > 0) page.AppendLine(StandaloneAssets.Script(StandaloneAssets.Text("video-points.js")));
             RenderStandaloneRuntime(page, "video.js");
             if (_isWatchMode) RenderLiveReloadScript(page);
             page.AppendLine("</body>");
@@ -107,7 +113,45 @@ namespace Neko.Builder
             return sb.ToString();
         }
 
-        private void RenderVideoScene(StringBuilder sb, VideoScene scene, VideoOptions options, int index, int count)
+        private static readonly System.Text.RegularExpressions.Regex SvgPrologue = new(@"^\s*(<\?xml[^>]*\?>\s*)?(<!DOCTYPE[^>]*>\s*)?(<!--.*?-->\s*)*", System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+        /// <summary>
+        /// The SVG files the scenes' <c>points</c> attributes name, read and inlined once each:
+        /// the runtime samples them into the point cloud in the browser, so they must be in the page.
+        /// </summary>
+        private (Dictionary<VideoScene, int> Index, string Library) CollectVideoPoints(List<VideoScene> scenes, string sourcePath)
+        {
+            var index = new Dictionary<VideoScene, int>();
+            var files = new Dictionary<string, int>(StringComparer.Ordinal);
+            var library = new StringBuilder();
+            foreach (var scene in scenes)
+            {
+                var src = scene.Get("points");
+                if (string.IsNullOrWhiteSpace(src)) continue;
+                var file = ResolveLocalFile(src.Trim(), sourcePath);
+                if (file == null || !file.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+                {
+                    Console.WriteLine($"Warning: points=\"{src}\" is not an SVG file next to the video or in the site; the scene draws no points.");
+                    continue;
+                }
+                if (!files.TryGetValue(file, out var id))
+                {
+                    var svg = SvgPrologue.Replace(System.IO.File.ReadAllText(file), string.Empty).Trim();
+                    if (!svg.StartsWith("<svg", StringComparison.OrdinalIgnoreCase))
+                    {
+                        Console.WriteLine($"Warning: {src} does not start with an <svg> element; the scene draws no points.");
+                        continue;
+                    }
+                    id = files.Count;
+                    files[file] = id;
+                    library.Append($"<div data-points-src=\"{id}\">{svg}</div>");
+                }
+                index[scene] = id;
+            }
+            return (index, library.ToString());
+        }
+
+        private void RenderVideoScene(StringBuilder sb, VideoScene scene, VideoOptions options, int index, int count, Dictionary<VideoScene, int> points = null)
         {
             var id = scene.Get("id") ?? $"scene-{index + 1}";
             var classes = "nv-scene" + (scene.Get("class") is { } extra ? " " + extra : string.Empty);
@@ -119,6 +163,15 @@ namespace Neko.Builder
             {
                 var value = scene.Get(key);
                 if (!string.IsNullOrEmpty(value)) sb.Append($" data-{key}=\"{EscapeHtmlAttr(value)}\"");
+            }
+            if (points != null && points.TryGetValue(scene, out var src))
+            {
+                sb.Append($" data-points=\"{src}\"");
+                foreach (var key in new[] { "signal", "label", "dive", "into", "style", "box", "density", "move" })
+                {
+                    var value = scene.Get("points-" + key);
+                    if (!string.IsNullOrEmpty(value)) sb.Append($" data-points-{key}=\"{EscapeHtmlAttr(value)}\"");
+                }
             }
             sb.AppendLine($" aria-label=\"Scene {index + 1} of {count}\">");
             sb.AppendLine(scene.Html ?? string.Empty);

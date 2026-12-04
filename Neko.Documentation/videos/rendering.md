@@ -2,7 +2,7 @@
 title: Rendering to MP4
 label: Rendering to MP4
 description: neko render films a video page with headless Chromium (Playwright) and encodes it with ffmpeg — options, the soundtrack, quality, parallel capture, stills and CI.
-order: 7
+order: 8
 icon: film
 ---
 

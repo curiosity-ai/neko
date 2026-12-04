@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#2A2F38" stroke-width="2" viewBox="0 0 1000 700">
+<path data-k="hub" data-label="MS24694-S54" data-label-at="bottom" d="M 468 318 L 532 318 L 532 382 L 468 382 Z" data-fill="true"/>
+<path data-k="e0" d="M 458.951 325.122 L 193.946 164.512" />
+<path data-k="n0" data-label="BOM LINE · PLM" data-label-at="top" d="M 153 133 L 187 133 L 187 167 L 153 167 Z" data-fill="true"/>
+<path data-k="e1" d="M 500 302 L 500 92" />
+<path data-k="n1" data-label="PURCHASE ORDER · ERP" data-label-at="top" d="M 483 47 L 517 47 L 517 81 L 483 81 Z" data-fill="true"/>
+<path data-k="e2" d="M 541.049 325.122 L 806.054 164.512" />
+<path data-k="n2" data-label="SUPPLIER NOTICE" data-label-at="top" d="M 813 133 L 847 133 L 847 167 L 813 167 Z" data-fill="true"/>
+<path data-k="e3" d="M 547.629 355.954 L 872.216 396.527" />
+<path data-k="n3" data-label="ECO 2291 · TORQUE" data-label-at="bottom" d="M 883 383 L 917 383 L 917 417 L 883 417 Z" data-fill="true"/>
+<path data-k="e4" d="M 527.624 389.255 L 673.886 597.101" />
+<path data-k="n4" data-label="MAINT LOG · MRO" data-label-at="bottom" d="M 673 603 L 707 603 L 707 637 L 673 637 Z" data-fill="true"/>
+<path data-k="e5" d="M 472.376 389.255 L 326.114 597.101" />
+<path data-k="n5" data-label="MAINT LOG · MRO" data-label-at="bottom" d="M 293 603 L 327 603 L 327 637 L 293 637 Z" data-fill="true"/>
+<path data-k="e6" d="M 452.371 355.954 L 127.784 396.527" />
+<path data-k="n6" data-label="FIELD REPORT" data-label-at="bottom" d="M 83 383 L 117 383 L 117 417 L 83 417 Z" data-fill="true"/>
+</svg>

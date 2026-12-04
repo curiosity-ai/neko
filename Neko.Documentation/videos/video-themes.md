@@ -100,6 +100,10 @@ frame.
 | `stair` | A diagonal band of bars — the section staircase. |
 | `glyph` | A 4 by 4 pixel glyph (`glyph="graph"`, `retrieval`, `permissions`, … or 16 cells). |
 
+A scene can also draw an SVG of your own as a **point cloud** whose points travel
+to the next scene's drawing: `points="drawing.svg"`. Paper, ink and deep grounds
+give it three treatments. See [Point clouds](/videos/point-clouds).
+
 `seed` varies the bars between scenes; `dot-x` / `dot-y` move a field's signal
 pixel; `drift="false"` stills it; `reveal` sets how long the drawing takes to
 spread from its signal pixel.

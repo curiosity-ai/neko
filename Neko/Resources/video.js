@@ -202,7 +202,7 @@
     var last = scenes[scenes.length - 1];
     var duration = timeline.duration || (last ? last.start + last.duration : 0);
 
-    return {
+    var built = {
       stage: stage,
       wash: stage.querySelector('.nv-wash'),
       scenes: scenes,
@@ -212,8 +212,12 @@
       height: timeline.height || stage.offsetHeight,
       timeline: timeline,
       narration: timeline.narration || [],
-      audio: Array.prototype.slice.call(document.querySelectorAll('audio.nv-audio'))
+      audio: Array.prototype.slice.call(document.querySelectorAll('audio.nv-audio')),
+      points: null
     };
+    // The point cloud (video-points.js): every `points` drawing sampled once, up front.
+    if (window.nekoVideoPoints) built.points = window.nekoVideoPoints.create(stage, scenes, built.width, built.height);
+    return built;
   }
 
   function makeItem(el) {
@@ -740,6 +744,7 @@
       seekMedia(scene, lt, waits);
     }
 
+    if (model.points) model.points.paint(t, rendering ? 1 : Math.min(2, window.devicePixelRatio || 1));
     if (model.wash) model.wash.style.opacity = washState.o > 0.001 ? washState.o.toFixed(4) : '0';
     updateBar();
     return waits.length ? Promise.all(waits) : Promise.resolve();

@@ -167,6 +167,17 @@ body:not([data-video-ready="true"]) .nv-scene { display: block; position: relati
     radial-gradient(700px 500px at 60% 10%, rgba(244, 114, 182, .16), transparent 70%);
 }
 
+/* The point cloud (video-points.js): one canvas over every scene, under the wash. A scene
+   with `points` keeps its words on the left and leaves the right to the drawing. */
+.nv-points { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 800; pointer-events: none; }
+.nv-points-lib { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+.nv-scene[data-points] .nv-cam { padding-right: 1184px; }
+/* The blueprint treatment draws its points over a 40 px grid, on the scene's own ground. */
+.nv-scene[data-points][data-ground="deep"]:not([data-points-style]), .nv-scene[data-points][data-points-style="blueprint"] {
+  background-image: linear-gradient(rgba(244, 244, 242, .10) 1px, transparent 1px), linear-gradient(90deg, rgba(244, 244, 242, .10) 1px, transparent 1px);
+  background-size: 40px 40px; background-position: -1px -1px;
+}
+body[data-portrait="true"] .nv-scene[data-points] .nv-cam { padding-right: 96px; padding-bottom: 1100px; }
 .nv-wash { position: absolute; inset: 0; z-index: 900; pointer-events: none; opacity: 0; background: var(--nv-wash, #F5F5F2); }
 .nv-vignette { position: absolute; inset: 0; z-index: 901; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, .45) 100%); }
 .nv-grain {

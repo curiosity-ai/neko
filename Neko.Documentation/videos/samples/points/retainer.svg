@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#2A2F38" stroke-width="2" viewBox="0 0 800 600">
+<path data-k="stub" d="M 340 300 L 326 70 M 474 70 L 460 300" />
+<path data-k="brk" d="M 326 70 L 360 56 L 400 80 L 440 56 L 474 70" />
+<path data-k="plate" d="M 120 300 L 680 300 L 680 430 L 120 430 Z M 570 365 a 30 30 0 1 0 60 0 a 30 30 0 1 0 -60 0 Z M 440 365 a 30 30 0 1 0 60 0 a 30 30 0 1 0 -60 0 Z M 300 365 a 30 30 0 1 0 60 0 a 30 30 0 1 0 -60 0 Z M 170 365 a 30 30 0 1 0 60 0 a 30 30 0 1 0 -60 0 Z" data-fill="true" fill-rule="evenodd"/>
+<path data-k="disk" d="M 40 430 L 330 430 L 300 500 L 330 550 L 470 550 L 500 500 L 470 430 L 760 430 L 760 570 L 40 570 Z" />
+<path data-k="root" d="M 342 430 L 316 500 L 340 538 L 460 538 L 484 500 L 458 430" />
+<circle data-k="screw0" cx="600" cy="365" r="24"/>
+<path data-k="screw0-x" d="M 588 365 L 612 365 M 600 353 L 600 377" />
+<circle data-k="screw1" cx="470" cy="365" r="24"/>
+<path data-k="screw1-x" d="M 458 365 L 482 365 M 470 353 L 470 377" />
+<circle data-k="screw2" cx="330" cy="365" r="24"/>
+<path data-k="screw2-x" d="M 318 365 L 342 365 M 330 353 L 330 377" />
+<circle data-k="screw3" cx="200" cy="365" r="24"/>
+<path data-k="screw3-x" d="M 188 365 L 212 365 M 200 353 L 200 377" />
+</svg>

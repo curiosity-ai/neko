@@ -250,6 +250,10 @@ drawings: `field`, `squares`, the dash mosaics `wave|rows|chart|chart-grid|mount
 :::
 ````
 
+A scene can draw an SVG as a **point cloud** whose points travel to the next
+scene's drawing: `--- {points="art/engine.svg" points-dive="eng-l" points-signal="fan"}`.
+See the `video-points` skill.
+
 `steps {class="stair"}` draws steps as a widening staircase; `stats {class="cards"}`
 staggers the stats as paper, deep-blue and slate cards. Still glyphs build once and
 hold (`loop="true"` repeats them). Keep Sudo in a corner: a detail, never the subject.
