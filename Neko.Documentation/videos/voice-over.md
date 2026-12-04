@@ -2,7 +2,7 @@
 title: Voice-over
 label: Voice-over
 description: Narrate a video in the same Markdown file — a voice-over track laid on the video's clock apart from the animation, spoken by Voxwerk's voice design model, previewed and aligned before you render.
-order: 6
+order: 7
 icon: microphone
 ---
 

@@ -104,6 +104,8 @@ namespace Neko.Builder
             scene.HasExplicitDuration = VideoOptions.TryDouble(scene.Get("duration"), out var d) && d > 0;
             // The hold before the transition out is added by VideoTimeline.HoldContent, once the next scene's transition is known.
             scene.Duration = scene.HasExplicitDuration ? d : Math.Round(Math.Max(2.5 + introLength, compiled.ContentEnd + hold), 2);
+            // A point cloud travels for 2.3 s after the cut; the scene holds the drawing it lands on for a while after that.
+            if (!scene.HasExplicitDuration && !string.IsNullOrWhiteSpace(scene.Get("points"))) scene.Duration = Math.Max(scene.Duration, 5);
         }
 
         // A scene that opens on an <h1> is a title: centred, roomier.

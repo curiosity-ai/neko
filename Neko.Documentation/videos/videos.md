@@ -111,6 +111,10 @@ The motions any block can take, scene transitions, camera moves, exits and timin
 The default neko look and the Curiosity brand theme with its grounds, layouts and generated art.
 :::
 
+::: card {variant="grid" title="Point clouds" link="/videos/point-clouds" icon="sparkles" palette="sky"}
+SVG drawings as clouds of small squares that travel from scene to scene: turn a part between views, dive into a piece, gather into a node.
+:::
+
 ::: card {variant="grid" title="Voice-over" link="/videos/voice-over" icon="microphone" palette="fuchsia"}
 Narration in the same file, on the video's clock: pick or describe a voice, anchor lines, preview the timing, synthesize with Voxwerk.
 :::

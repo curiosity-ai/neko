@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#2A2F38" stroke-width="2" viewBox="0 0 400 900">
+<path data-k="air" d="M 120 60 C 180 30 280 35 300 70 C 290 300 280 520 268 690 L 132 690 C 128 500 118 300 120 60 Z" />
+<path data-k="st" d="M 122.667 200 L 293.29 200 M 126.095 380 L 284 380 M 129.524 560 L 274.71 560" />
+<path data-k="plat" d="M 96 690 L 304 690 L 304 714 L 96 714 Z" />
+<path data-k="root" d="M 150 714 L 250 714 L 282 790 L 252 842 L 148 842 L 118 790 Z" data-fill="true"/>
+</svg>

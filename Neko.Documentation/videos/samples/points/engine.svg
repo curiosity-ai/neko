@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#2A2F38" stroke-width="2" viewBox="0 0 1000 520">
+<path data-k="cowl-u" d="M 90 158 C 104 104 196 88 300 86 L 560 92 C 640 96 700 118 742 148 L 700 158 L 300 150 C 210 150 140 154 90 158 Z" data-fill="true"/>
+<path data-k="core-u" d="M 252 214 C 300 198 380 192 440 194 L 600 204 L 760 226 L 822 238" />
+<path data-k="fan-u" data-label="FAN" data-label-at="below" data-label-for="fan" d="M 204 160 L 238 162 L 234 214 L 210 214 Z" />
+<path data-k="comb-u" data-label="COMBUSTOR" data-label-at="below" data-label-for="comb" d="M 482 226 C 500 214 540 214 556 226 L 556 240 C 540 232 500 232 482 240 Z" />
+<path data-k="cowl-d" d="M 90 362 C 104 416 196 432 300 434 L 560 428 C 640 424 700 402 742 372 L 700 362 L 300 370 C 210 370 140 366 90 362 Z" data-fill="true"/>
+<path data-k="core-d" d="M 252 306 C 300 322 380 328 440 326 L 600 316 L 760 294 L 822 282" />
+<path data-k="fan-d" d="M 204 360 L 238 358 L 234 306 L 210 306 Z" />
+<path data-k="comb-d" d="M 482 294 C 500 306 540 306 556 294 L 556 280 C 540 288 500 288 482 280 Z" />
+<path data-k="lpc" data-label="BOOSTER" data-label-at="below" d="M 276 206 L 276 244 M 276 276 L 276 314 M 292 208 L 292 244 M 292 276 L 292 312 M 308 210 L 308 244 M 308 276 L 308 310 M 324 212 L 324 244 M 324 276 L 324 308 M 340 214 L 340 244 M 340 276 L 340 306 M 356 216 L 356 244 M 356 276 L 356 304" />
+<path data-k="hpc" data-label="HP COMPRESSOR" data-label-at="below" data-label-row="1" d="M 382 214 L 382 244 M 382 276 L 382 306 M 394 216 L 394 244 M 394 276 L 394 304 M 406 218 L 406 244 M 406 276 L 406 302 M 418 220 L 418 244 M 418 276 L 418 300 M 430 222 L 430 244 M 430 276 L 430 298 M 442 224 L 442 244 M 442 276 L 442 296 M 454 226 L 454 244 M 454 276 L 454 294 M 466 228 L 466 244 M 466 276 L 466 292" />
+<path data-k="hpt" d="M 572 226 L 572 244 M 572 276 L 572 294 M 586 224 L 586 244 M 586 276 L 586 296" />
+<path data-k="lpt" data-label="TURBINE" data-label-at="below" data-label-row="1" d="M 612 220 L 612 244 M 612 276 L 612 300 M 628 217 L 628 244 M 628 276 L 628 303 M 644 214 L 644 244 M 644 276 L 644 306 M 660 211 L 660 244 M 660 276 L 660 309 M 676 208 L 676 244 M 676 276 L 676 312 M 692 205 L 692 244 M 692 276 L 692 315" />
+<path data-k="fan-s" d="M 150 260 C 160 228 190 214 214 214 L 214 306 C 190 306 160 292 150 260 Z" />
+<path data-k="shaft" d="M 214 260 L 720 260" />
+<path data-k="noz" data-label="NOZZLE" data-label-at="below" d="M 720 238 L 884 260 L 720 282" />
+</svg>
