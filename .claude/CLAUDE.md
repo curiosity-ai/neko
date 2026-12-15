@@ -130,9 +130,10 @@ whatever else it was asked to do:
    `NU1701` warnings or "doesn't support net10.0" warnings: they mean the new
    version dropped our target framework. Keep that package on the last
    version that supports it, and say why in the commit message.
-4. Respect the version-pinning comments in the csproj files (e.g.
-   `Microsoft.CodeAnalysis.CSharp` tracks what `Transpose.Compiler.Library`
-   binds against).
+4. Respect the version-pinning comments in the csproj files. There is no
+   Transpose package to bump: live `tesserae` samples are compiled by the
+   `Transpose.Compiler` release that built the Tesserae package
+   (`Neko/Builder/TransposeTool.cs`), downloaded at build time.
 5. If Playwright is bumped and the matching Chromium build isn't installed,
    the browser tests skip themselves with "Playwright browser unavailable".
    Don't count that as a pass. Install the matching browser, or point

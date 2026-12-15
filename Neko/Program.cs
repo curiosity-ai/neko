@@ -684,7 +684,7 @@ namespace Neko
 
             // System.CommandLine's own handler turns any escaping exception into a
             // stack-trace dump. That is the right fallback for a bug, but the
-            // outdated-compiler failure below is an actionable message rather than a
+            // Tesserae toolchain failure below is an actionable message rather than a
             // crash, so take the handling over here. The other two cases reproduce
             // what that handler did, so nothing else changes.
             var invocation = new InvocationConfiguration { EnableDefaultExceptionHandler = false };
@@ -693,15 +693,13 @@ namespace Neko
             {
                 return await rootCommand.Parse(args).InvokeAsync(invocation);
             }
-            catch (Neko.Builder.TransposeCompilerOutdatedException ex)
+            catch (Neko.Builder.TesseraeToolchainException ex)
             {
-                // Transpose refused the compilation because the Transpose compiler Neko
-                // is built against is older than the assemblies it binds against
-                // (TPS0008). That is a Neko packaging problem, not a problem with the
-                // site being built, so fail the run with a clear message rather than
+                // The Transpose compiler for the site's Tesserae could not be found,
+                // downloaded or run. That fails every live sample for a reason none of
+                // them is responsible for, so fail the run with the reason rather than
                 // writing the error into the generated pages.
-                Console.Error.WriteLine("neko : error " + Neko.Builder.TransposeCompilerOutdatedException.DiagnosticId
-                                        + ": " + ex.Message.Replace("\r\n", " ").Replace("\n", " "));
+                Console.Error.WriteLine("neko : error: " + ex.Message.Replace("\r\n", " ").Replace("\n", " "));
                 return 1;
             }
             catch (OperationCanceledException)
