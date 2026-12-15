@@ -30,8 +30,6 @@
   <ItemGroup>
     <PackageReference Include="LlmTornado" Version="3.8.87" />
     <PackageReference Include="Markdig" Version="1.6.0" />
-    <!-- Kept at the version Transpose.Compiler.Library binds against; a lower
-         direct reference would be a downgrade of its transitive dependency. -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" Version="5.9.0" />
     <PackageReference Include="Microsoft.Extensions.FileSystemGlobbing" Version="11.0.0" />
@@ -40,8 +38,9 @@
     <PackageReference Include="NuGet.Versioning" Version="8.0.0" />
     <PackageReference Include="Mosaik.Core" Version="26.8.3972" />
     <PackageReference Include="System.CommandLine" Version="3.0.0" />
-    <!-- Compiles the live `tesserae` C# samples to JavaScript in-process. -->
-    <PackageReference Include="Transpose.Compiler.Library" Version="26.12.9163" />
+    <!-- No Transpose reference: live `tesserae` samples are compiled by the `tps` tool
+         of the Transpose release that built the Tesserae package (Builder/TransposeTool.cs),
+         downloaded when first needed. -->
     <!-- `neko render` encodes the captured frames to MP4. The same wrapper and on-demand
          downloader Mosaik uses; the binary is resolved at run time (PATH, the
          Curiosity.FFmpeg.Runtimes layout, or a one-time download), not bundled. -->

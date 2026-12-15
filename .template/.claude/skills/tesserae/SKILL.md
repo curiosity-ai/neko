@@ -9,6 +9,11 @@ A `tesserae` fenced block contains C# UI code that Neko compiles and runs at
 build time. The output is a tabbed view: source code on one side, an
 interactive preview on the other.
 
+Neko compiles with the Transpose release that built the Tesserae package in use
+(read from its `tss.dll`, downloaded from NuGet on first use), so a new Tesserae
+release needs no Neko update. Pin `tesserae.version` in `neko.yml` to hold a site
+on one Tesserae.
+
 ## Syntax
 
 ````markdown
@@ -32,7 +37,7 @@ public class TodoApp
 - A call into Tesserae's `MountToBody(...)` (or equivalent) at the end so the
   block produces a rendered UI.
 - The `Tesserae` and `Tesserae.UI` namespaces — both already on the classpath.
-- Browser APIs come from Tesserae's compiler, [Transpose](https://www.nuget.org/packages/Transpose.Compiler.Library):
+- Browser APIs come from Tesserae's compiler, [Transpose](https://www.nuget.org/packages/Transpose.Compiler):
   `using static Transpose.Core.dom;` for `window`/`document`, and `using Transpose;`
   for `Script.Write<T>(...)`. (Samples written for Tesserae's previous compiler
   used `H5.Core.dom` / `H5` — rename those two usings.)

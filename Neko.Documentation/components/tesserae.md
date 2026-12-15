@@ -8,7 +8,7 @@ order: 100
 
 # Tesserae
 
-You can embed interactive UI components written in C# using the **Tesserae** framework directly into your documentation. Neko will automatically compile the C# code with the [Transpose](https://www.nuget.org/packages/Transpose.Compiler.Library) C#-to-JavaScript compiler, bundle it with the required Tesserae packages, and render a two-tab interface containing your original code and a live HTML preview.
+You can embed interactive UI components written in C# using the **Tesserae** framework directly into your documentation. Neko will automatically compile the C# code with the [Transpose](https://www.nuget.org/packages/Transpose.Compiler) C#-to-JavaScript compiler, bundle it with the required Tesserae packages, and render a two-tab interface containing your original code and a live HTML preview.
 
 ## Usage
 
@@ -106,6 +106,18 @@ namespace Neko.Documentation
     }
 }
 ```
+
+## Compiler version
+
+Neko does not ship a Transpose compiler. A Transpose compiler refuses a package built by a newer one, so Neko compiles the samples with the Transpose release that built the Tesserae package in use:
+
+1. Neko resolves the Tesserae version: the `tesserae.version` pin in `neko.yml`, or the newest release on NuGet.
+2. It reads the compiler version from the build stamp in that package's `tss.dll`.
+3. On first use it downloads that `Transpose.Compiler` release for the current platform from NuGet into the user's local application data folder (`~/.local/share/neko/transpose/` on Linux), and reuses it after that.
+
+The build fails with `neko : error:` when the compiler cannot be found, downloaded or run, because every sample on the site would fail for the same reason. A compile error in one sample is shown in place of that sample's preview, and the rest of the site still builds.
+
+The compiler needs the `dotnet` host on the `PATH`. It runs on the .NET major version it was released for, or on a newer one when that is the only one installed.
 
 ## Preview sizing
 

@@ -11,7 +11,6 @@ using System.Text;
 using System.Net.Http;
 using System.Text.Json;
 using NuGet.Versioning;
-using Transpose.Compiler.Library;
 using UID;
 
 namespace Neko.Builder
@@ -54,7 +53,9 @@ namespace Neko.Builder
         // `tps.js`), 404ing the runtime and leaving the live preview blank.
         // 7: samples are compiled by Transpose (`Transpose.Compiler.Library`) rather
         //    than H5, so every asset name and the load order changed.
-        private const string CacheFormatVersion = "7";
+        // 8: samples are compiled by the `tps` tool of the Transpose release that built
+        //    the Tesserae package (TransposeTool), not by a compiler built into Neko.
+        private const string CacheFormatVersion = "8";
 
         // Tesserae's own surface colours (see tss.common.css): white in light
         // mode, #222 in dark mode. Hard-coded here so the live-preview iframe can
@@ -356,7 +357,7 @@ public static class NekoSharedRuntime
                     }
                 }
 
-                var layout = await Task.Run(() => BuildSharedRuntime(tesseraeVersion));
+                var layout = await BuildSharedRuntimeAsync(tesseraeVersion);
                 _sharedLayouts[key] = layout;
                 RestoreSharedAssets(tesseraeVersion, siteAssetsDir);
                 return layout;
@@ -373,7 +374,7 @@ public static class NekoSharedRuntime
         /// emitted except the scaffold's own bundle and the generated page — whose
         /// script/link order is read out first and recorded as the layout.
         /// </summary>
-        private static SharedRuntimeLayout BuildSharedRuntime(NuGetVersion tesseraeVersion)
+        private static async Task<SharedRuntimeLayout> BuildSharedRuntimeAsync(NuGetVersion tesseraeVersion)
         {
             Console.WriteLine($"Building the shared Tesserae {tesseraeVersion} runtime (once per version)...");
             var sw = Stopwatch.StartNew();
@@ -404,24 +405,15 @@ public static class NekoSharedRuntime
                 @"{ ""fileName"": ""app.js"", ""outputFormatting"": ""Formatted"" }");
             File.WriteAllText(Path.Combine(scaffoldDir, "App.cs"), SharedRuntimeSource);
 
-            var build = TransposeCompilerLibrary.BuildProject(new ProjectBuildRequest(Path.Combine(scaffoldDir, "App.csproj"))
-            {
-                Configuration = "Release",
-                SiteDirectory = sharedDir,
-                Quiet = true,
-            });
+            var tps = await TransposeTool.EnsureInstalledAsync(TransposeTool.ResolveVersion(tesseraeVersion));
+            var build = await TransposeTool.RunAsync(tps, scaffoldDir, "App.csproj", "-c", "Release", "--site-dir", sharedDir, "-q");
 
-            // An outdated compiler is not a problem with this build in particular —
-            // report it as itself so it fails the run rather than being folded into
-            // the generic runtime-build failure below.
-            TransposeCompilerOutdatedException.ThrowIfOutdated(build.Diagnostics);
-
+            // The runtime every sample loads: without it no sample on the site can run,
+            // so this fails the build rather than one sample.
             if (!build.Success)
             {
-                throw new Exception("Failed to build the shared Tesserae runtime: " +
-                                    (build.Errors.Count > 0
-                                        ? string.Join(Environment.NewLine, build.Errors)
-                                        : string.Join(Environment.NewLine, build.Output)));
+                throw new TesseraeToolchainException("Failed to build the shared Tesserae runtime: " +
+                                                     TransposeTool.Errors(build.Output, scaffoldDir));
             }
 
             var indexPath = Path.Combine(sharedDir, "index.html");
@@ -797,10 +789,10 @@ public static class NekoSharedRuntime
             Console.WriteLine($"Warming {distinct.Count} Tesserae sample(s) using up to {_maxParallelism} parallel compile(s)...");
             var sw = Stopwatch.StartNew();
 
-            // An outdated compiler fails every sample identically, so the first one to
+            // A toolchain failure fails every sample identically, so the first one to
             // hit it cancels the pass and is rethrown once the loop unwinds — rather
             // than compiling the whole site to collect the same error N times.
-            TransposeCompilerOutdatedException outdated = null;
+            TesseraeToolchainException outdated = null;
             using var cts = new CancellationTokenSource();
 
             try
@@ -814,7 +806,7 @@ public static class NekoSharedRuntime
                         {
                             await CompileAsync(sample.Arguments, sample.Code, siteOutputRoot);
                         }
-                        catch (TransposeCompilerOutdatedException ex)
+                        catch (TesseraeToolchainException ex)
                         {
                             Interlocked.CompareExchange(ref outdated, ex, null);
                             cts.Cancel();
@@ -899,30 +891,10 @@ public static class NekoSharedRuntime
                 // The runtime every sample shares (tps.js, the Tesserae bundles, its
                 // stylesheet and fonts) is produced once per Tesserae version by a
                 // full site build, and restored into the output directory from there.
-                // Only the sample's own JavaScript is compiled per sample, in memory.
+                // Only the sample's own JavaScript is compiled per sample.
                 var layout = await EnsureSharedRuntimeAsync(tesseraeVersion, siteAssetsDir);
 
-                var request = new Transpose.Compiler.Library.CompilationRequest("App")
-                                .WithPackageReference("Tesserae", tesseraeVersion.ToString())
-                                // Inline, so the sample is a single self-contained script
-                                // that can be embedded in the preview document — a separate
-                                // `app.meta.js` would have to be served per sample, which
-                                // is exactly what the shared assets directory cannot hold.
-                                .WithMetadataTarget(Transpose.Translator.MetadataTarget.Inline)
-                                .WithSourceFile("App.cs", csharpCode);
-
-                var compilation = await TransposeCompilerLibrary.CompileAsync(request);
-
-                TransposeCompilerOutdatedException.ThrowIfOutdated(compilation.Diagnostics);
-
-                if (!compilation.Success || string.IsNullOrEmpty(compilation.Javascript))
-                {
-                    throw new Exception(compilation.Errors.Count > 0
-                        ? string.Join(Environment.NewLine, compilation.Errors)
-                        : "Transpose compilation produced no output.");
-                }
-
-                result.AppJsContent = compilation.Javascript;
+                result.AppJsContent = await CompileSampleAsync(tesseraeVersion, csharpCode);
 
                 var htmlBuilder = new StringBuilder();
                 htmlBuilder.AppendLine("<!DOCTYPE html>");
@@ -976,10 +948,10 @@ public static class NekoSharedRuntime
                 Console.WriteLine($"Compiled Tesserae code for {codeBlockArguments} in {sw.Elapsed.TotalSeconds:n1}s");
 
             }
-            // Not caught below: an outdated compiler applies to every sample in the
+            // Not caught below: a missing compiler applies to every sample in the
             // site, so rendering it as a per-sample error block would publish the
             // failure instead of reporting it. Let it fail the build.
-            catch (TransposeCompilerOutdatedException)
+            catch (TesseraeToolchainException)
             {
                 throw;
             }
@@ -1018,6 +990,64 @@ public static class NekoSharedRuntime
             }
 
             return result;
+        }
+
+        // Each sample is compiled into a single self-contained script that the preview
+        // document inlines. Reflection metadata goes inline too: a separate
+        // `app.meta.js` would have to be served per sample, which the shared assets
+        // directory cannot hold.
+        private const string SampleTpsJson = @"{ ""reflection"": { ""target"": ""inline"" } }";
+
+        private static async Task<string> CompileSampleAsync(NuGetVersion tesseraeVersion, string csharpCode)
+        {
+            var tps = await TransposeTool.EnsureInstalledAsync(TransposeTool.ResolveVersion(tesseraeVersion));
+
+            // A scratch project per sample: compiles run in parallel and `tps` writes
+            // next to the project it builds.
+            var workDir = Path.Combine(GetCacheDir(), "work", Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(workDir);
+
+            try
+            {
+                await File.WriteAllTextAsync(Path.Combine(workDir, "App.csproj"), $@"<Project Sdk=""Microsoft.NET.Sdk"">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>App</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include=""Tesserae"" Version=""{tesseraeVersion}"" />
+  </ItemGroup>
+</Project>
+");
+                await File.WriteAllTextAsync(Path.Combine(workDir, "tps.json"), SampleTpsJson);
+                await File.WriteAllTextAsync(Path.Combine(workDir, "App.cs"), csharpCode);
+
+                var outFile = Path.Combine(workDir, "app.js");
+                var run = await TransposeTool.RunAsync(tps, workDir, "App.csproj", "-c", "Release", "-o", outFile, "-q");
+
+                if (!run.Success)
+                {
+                    // TPS0008 cannot come from the sample: the compiler matches Tesserae,
+                    // so a newer assembly means the setup is wrong for every sample.
+                    if (run.Output.Contains("TPS0008", StringComparison.Ordinal))
+                    {
+                        throw new TesseraeToolchainException(TransposeTool.Errors(run.Output, workDir));
+                    }
+                    throw new Exception(TransposeTool.Errors(run.Output, workDir));
+                }
+
+                var js = File.Exists(outFile) ? await File.ReadAllTextAsync(outFile) : null;
+                if (string.IsNullOrEmpty(js))
+                {
+                    throw new Exception("Transpose compilation produced no output.");
+                }
+                return js;
+            }
+            finally
+            {
+                TryDeleteDirectory(workDir);
+            }
         }
 
         // ---- headless height measurement ----
