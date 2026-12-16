@@ -202,6 +202,71 @@ var x = 1;
         }
 
         [Test]
+        public async Task Comments_InAnArtifact_PinOnlyTheSlideShown_AndRevealTurnsToTheThreadsSlide()
+        {
+            using var server = new StaticServer(_outDir);
+            var baseUrl = server.Start();
+
+            var (pw, browser) = await LaunchAsync();
+            try
+            {
+                var page = await browser.NewPageAsync(new() { ViewportSize = new() { Width = 1280, Height = 800 } });
+
+                // A stand-in for the claude.ai shell: the `comments` capability with custom anchors.
+                await page.AddInitScriptAsync(@"
+                    window.__placed = null; window.__composed = null; window.__cb = null;
+                    window.claude = { use: function (name) {
+                        if (name !== 'comments') return Promise.resolve(null);
+                        return Promise.resolve({ customAnchors: function (cb) {
+                            window.__cb = cb;
+                            return Promise.resolve({
+                                placed: function (m) { window.__placed = JSON.parse(JSON.stringify(m)); },
+                                domAnchor: function (el) { return ['#slide-3 > h2:nth-of-type(1)', { x: 10, y: 20 }]; },
+                                compose: function (a) { window.__composed = a; return Promise.resolve({ opened: true }); }
+                            });
+                        } });
+                    } };");
+
+                await page.GotoAsync($"{baseUrl}/decks/talk", new() { WaitUntil = WaitUntilState.NetworkIdle });
+                await page.WaitForFunctionAsync("() => window.__cb && window.__placed");
+
+                await page.EvaluateAsync(@"() => window.__cb.threads([
+                    { id: 'on-3', anchor: '#slide-3 > h2:nth-of-type(1)', resolved: false, active: false },
+                    { id: 'on-1', anchor: '#slide-1', resolved: false, active: false },
+                    { id: 'foreign', anchor: 'canvas-spot-7', resolved: false, active: false }])");
+                await page.WaitForFunctionAsync("() => 'on-1' in window.__placed");
+
+                var placed = await page.EvaluateAsync<System.Text.Json.JsonElement>("() => window.__placed");
+                Assert.That(placed.GetProperty("on-1").ValueKind, Is.EqualTo(System.Text.Json.JsonValueKind.Object),
+                    "a thread on the slide shown gets a pin");
+                Assert.That(placed.GetProperty("on-3").ValueKind, Is.EqualTo(System.Text.Json.JsonValueKind.Null),
+                    "a thread on a hidden slide gets no pin");
+                Assert.That(placed.TryGetProperty("foreign", out _), Is.False, "an anchor the deck does not know is left to the shell");
+
+                await page.EvaluateAsync("() => window.__cb.reveal('on-3')");
+                await page.WaitForFunctionAsync("() => window.__placed['on-3'] !== null");
+                Assert.That(await page.Locator("#deck-count").TextContentAsync(), Is.EqualTo("3 / 3"),
+                    "revealing a thread turns to its slide");
+                Assert.That(await page.EvaluateAsync<bool>("() => window.__placed['on-1'] === null"), Is.True);
+
+                await page.EvaluateAsync("() => window.__cb.mode(true)");
+                await page.ClickAsync(".deck-slide.is-on h2");
+                Assert.That(await page.EvaluateAsync<string>("() => window.__composed"), Is.EqualTo("#slide-3 > h2:nth-of-type(1)"),
+                    "in comment mode a click on the slide opens the composer there");
+                Assert.That(await page.Locator("#deck-count").TextContentAsync(), Is.EqualTo("3 / 3"));
+
+                // The shell drops the thread list when comment mode ends, but can still reveal a thread.
+                await page.EvaluateAsync("() => { window.__cb.mode(false); window.__cb.reveal('on-1'); }");
+                await page.WaitForTimeoutAsync(100);
+                Assert.That(await page.Locator("#deck-count").TextContentAsync(), Is.EqualTo("1 / 3"));
+            }
+            finally
+            {
+                await CloseAsync(pw, browser);
+            }
+        }
+
+        [Test]
         [TestCase("#slide-2")]
         [TestCase("#2")]
         public async Task Deck_OpensAtTheSlideNamedInTheFragment(string fragment)

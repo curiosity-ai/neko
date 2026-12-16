@@ -401,6 +401,25 @@ slide is mirrored into the URL fragment (`#slide-7`), so a link can point at a
 slide; a bare `#7` is accepted too.
 Printing lays out one slide per page.
 
+## Comments in a claude.ai Artifact
+
+A deck published as a claude.ai Artifact can carry comments. The shell anchors a
+comment to an element by a CSS path that starts at its slide (`#slide-10 > … > img`),
+but only one slide is laid out at a time, so the shell alone cannot place the pin
+or turn to the slide. When the page runs in an Artifact (`window.claude` exists),
+the deck runtime takes over the anchoring through the `comments` capability's
+custom anchors:
+
+- Only the pins of the slide on screen are shown. They move with the slide.
+- Opening a thread from the comment list turns to the thread's slide.
+- In comment mode, a click on the slide opens the composer there. The anchor has
+  the same form as the shell's own, so earlier comments still resolve.
+
+The Artifact must declare the capability:
+`{"comments": {"composer_only": true, "customAnchors": true}}`. This grant asks
+the viewer for no consent. Without it, or outside an Artifact, the deck behaves as
+before.
+
 ## Tips
 
 - **Write the slide, not the page.** A slide holds one heading, one lead and one
