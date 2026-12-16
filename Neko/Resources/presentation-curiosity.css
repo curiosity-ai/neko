@@ -60,8 +60,7 @@
 
 [data-deck-theme="curiosity"] .deck-grid,
 [data-deck-theme="curiosity"] .deck-gauge,
-[data-deck-theme="curiosity"] .deck-brand,
-[data-deck-theme="curiosity"] .deck-count { display: none !important; }
+[data-deck-theme="curiosity"] .deck-brand { display: none !important; }
 
 [data-deck-theme="curiosity"] .deck {
   min-height: var(--deck-slide-height, 100dvh);
@@ -514,6 +513,15 @@
 [data-deck-theme="curiosity"] :is(.deck-back, .deck-bar button):hover { background: #111418; color: #F4F4F2; border-color: #111418; }
 [data-deck-theme="curiosity"] :is(.deck-back, .deck-bar button):focus-visible { outline: 3px solid #2F6BFF; outline-offset: 3px; }
 [data-deck-theme="curiosity"] .deck-bar { left: 50%; right: auto; transform: translateX(-50%); gap: 8px; background: none; border: 0; }
+/* The counter sits between prev and next, a pill like them that does not react. The
+   bar is the web view's alone: the pptx and the PDF number slides in the foot. */
+[data-deck-theme="curiosity"] .deck-bar #deck-next { order: 2; }
+[data-deck-theme="curiosity"] .deck-bar #deck-download { order: 3; }
+[data-deck-theme="curiosity"] .deck-count {
+  order: 1; margin: 0; padding: .5em .9em; min-width: 7ch; text-align: center;
+  font-family: var(--deck-font-mono); font-size: 11px; letter-spacing: .08em; font-variant-numeric: tabular-nums;
+  background: rgba(244, 244, 242, .92); color: #111418; border: 1px solid #111418; border-radius: 999px;
+}
 [data-deck-theme="curiosity"] :is(.deck-back, .deck-bar) { transition: opacity .3s ease; }
 [data-deck-theme="curiosity"] .neko-deck-body[data-deck-idle="true"] :is(.deck-back, .deck-bar) { opacity: 0; }
 

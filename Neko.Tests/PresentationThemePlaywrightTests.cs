@@ -105,6 +105,13 @@ namespace Neko.Tests
                     Assert.That(spill, Is.EqualTo(0), $"slide {i}: {spill} elements spill past the canvas");
                 }
 
+                // The web view counts the slides between prev and next.
+                Assert.That(await page.Locator("#deck-count").IsVisibleAsync(), Is.True, "the counter shows in the bar");
+                Assert.That(await page.Locator("#deck-count").TextContentAsync(), Is.EqualTo($"{count} / {count}"));
+                var order = await page.EvaluateAsync<double[]>(@"() => ['#deck-prev', '#deck-count', '#deck-next']
+                    .map(s => document.querySelector(s).getBoundingClientRect().left)");
+                Assert.That(order[0] < order[1] && order[1] < order[2], Is.True, "the counter sits between prev and next");
+
                 Assert.That(errors, Is.Empty);
             }
             finally { await CloseAsync(pw, browser); }
