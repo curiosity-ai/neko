@@ -245,6 +245,118 @@
 
     window.nekoDeckFitFigures = fitFigures;
 
+    // ---------- Comments in a claude.ai Artifact ----------
+    // The shell anchors a comment by a CSS path ("#slide-10 > div > img") and scrolls
+    // to it, but every slide except the current one is `display: none`: the pin has
+    // nowhere to go and opening a thread moves nothing. With the `comments`
+    // capability's custom anchors the deck places the pins itself (only those on the
+    // slide shown) and turns to a thread's slide when the shell reveals it. The page
+    // declares `{comments: {composer_only: true, customAnchors: true}}`; without it,
+    // or outside an Artifact, `claude.use` is absent or resolves null and nothing
+    // changes.
+    var comments = null;
+    var placeQueued = false;
+
+    function anchorElement(anchor) {
+        try { return document.querySelector(anchor); } catch (e) { return null; }
+    }
+
+    function slideIndexOfAnchor(anchor) {
+        var el = anchorElement(anchor);
+        var slide = el && el.closest('.deck-slide');
+        if (slide && state) return state.slides.indexOf(slide);
+        var head = /^#([A-Za-z][\w-]*)/.exec(anchor || '');
+        return head ? slideIndexFromHash(head[1]) : -1;
+    }
+
+    function pagePoint(el) {
+        var r = el.getBoundingClientRect();
+        return { x: r.left + r.width / 2 + window.scrollX, y: r.top + r.height / 2 + window.scrollY };
+    }
+
+    function placeComments() {
+        placeQueued = false;
+        if (!comments || !comments.anchors || !state) return;
+        var map = {};
+        comments.threads.forEach(function (thread) {
+            var index = slideIndexOfAnchor(thread.anchor);
+            if (index < 0) return; // not an anchor the deck knows: the shell lists it.
+            var el = index === state.index ? anchorElement(thread.anchor) : null;
+            map[thread.id] = el ? pagePoint(el) : null;
+        });
+        if (comments.composing) {
+            map.composer = comments.composing.index === state.index ? comments.composing.at : null;
+        }
+        try { comments.anchors.placed(map); } catch (e) { /* the shell went away */ }
+    }
+
+    // The theme animates a slide in, and figures resize as their images load: place
+    // again on the next frame after anything that moves the subjects.
+    function queuePlaceComments() {
+        if (!comments || placeQueued) return;
+        placeQueued = true;
+        requestAnimationFrame(placeComments);
+    }
+
+    // In comment mode a click on the slide shown starts a comment there, anchored
+    // the way the shell's own click-to-comment does. The deck's controls stay live.
+    function onCommentClick(e) {
+        if (!comments || !comments.mode || !comments.anchors || !state) return;
+        var slide = state.slides[state.index];
+        if (!slide || !slide.contains(e.target)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        var target = comments.anchors.domAnchor(e.target, e);
+        comments.pending = { index: state.index, at: target[1] };
+        comments.anchors.compose(target[0], target[1]).catch(function () {});
+    }
+
+    function wireComments() {
+        if (comments) return;
+        var claude = window.claude;
+        if (!claude || typeof claude.use !== 'function') return;
+        comments = { anchors: null, threads: [], known: {}, mode: false, composing: null, pending: null };
+
+        Promise.resolve()
+            .then(function () { return claude.use('comments'); })
+            .then(function (api) {
+                if (!api || typeof api.customAnchors !== 'function') return null;
+                return api.customAnchors({
+                    mode: function (on) {
+                        comments.mode = on;
+                        if (!on) comments.threads = [];
+                        queuePlaceComments();
+                    },
+                    threads: function (list) {
+                        comments.threads = list || [];
+                        comments.threads.forEach(function (t) { comments.known[t.id] = t.anchor; });
+                        queuePlaceComments();
+                    },
+                    reveal: function (id) {
+                        // The list is dropped when comment mode ends; what each id names is kept.
+                        var anchor = comments.known[id];
+                        var index = anchor ? slideIndexOfAnchor(anchor) : -1;
+                        if (index >= 0 && state) show(index);
+                        queuePlaceComments();
+                    },
+                    composing: function (open) {
+                        comments.composing = open ? comments.pending : null;
+                        if (!open) comments.pending = null;
+                        queuePlaceComments();
+                    }
+                });
+            })
+            .then(function (anchors) {
+                if (!anchors) return;
+                comments.anchors = anchors;
+                document.addEventListener('click', onCommentClick, true);
+                document.addEventListener('animationend', queuePlaceComments, true);
+                document.addEventListener('load', queuePlaceComments, true); // images, bubbled by capture
+                placeComments();
+            })
+            .catch(function (e) { console.warn('[neko] comments unavailable:', e); });
+    }
+
     function show(index, pushHash) {
         if (!state) return;
         var count = state.slides.length;
@@ -268,6 +380,7 @@
 
         window.scrollTo(0, 0);
         fitFigures(state.slides[state.index]);
+        queuePlaceComments();
 
         if (pushHash !== false && !state.embedded) {
             var hash = '#' + (state.slides[state.index].id || ('slide-' + (state.index + 1)));
@@ -330,6 +443,7 @@
             applyEmbedScale();
             applyBrandInset();
             refitFigures();
+            queuePlaceComments();
         });
 
         // While presenting, the reader is still: after a few seconds without the
@@ -402,6 +516,9 @@
 
         var start = slideIndexFromHash(location.hash);
         show(start < 0 ? 0 : start, false);
+
+        wireComments();
+        if (!comments) window.addEventListener('load', wireComments, { once: true });
     }
 
     window.nekoDeckInit = init;
