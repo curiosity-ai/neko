@@ -125,6 +125,16 @@ namespace Neko.Builder
 
         // Build configuration, set from neko.yml before the build runs.
         private static string _pinnedTesseraeVersion;
+
+        // `tesserae.failOnError`: a sample that does not compile, or a pinned version
+        // that cannot be restored, fails the build instead of rendering an error box.
+        private static bool _failOnError;
+
+        // Samples that failed to compile while `_failOnError` was on, keyed by page +
+        // line so the warm and render passes do not report one sample twice. Checked
+        // at the end of a one-shot build by ThrowIfSamplesFailed.
+        private static readonly ConcurrentDictionary<string, string> _failedSamples =
+            new ConcurrentDictionary<string, string>();
         private static int _maxParallelism = Environment.ProcessorCount;
 
         // Viewport width used by the `gen-tesserae-heights` command when measuring.
@@ -151,8 +161,9 @@ namespace Neko.Builder
         // Apply project configuration. `pinnedVersion` empty => resolve latest;
         // `maxParallelism` <= 0 => Environment.ProcessorCount; `measureWidth` <= 0
         // => DefaultMeasureWidth (only used by `gen-tesserae-heights`).
-        public static void Configure(string pinnedVersion, int maxParallelism, int measureWidth = 0)
+        public static void Configure(string pinnedVersion, int maxParallelism, int measureWidth = 0, bool failOnError = false)
         {
+            _failOnError = failOnError;
             _pinnedTesseraeVersion = string.IsNullOrWhiteSpace(pinnedVersion) ? null : pinnedVersion.Trim();
             _maxParallelism = maxParallelism > 0 ? maxParallelism : Environment.ProcessorCount;
             _measureWidth = measureWidth > 0 ? measureWidth : DefaultMeasureWidth;
@@ -162,6 +173,27 @@ namespace Neko.Builder
         // runtime, version record). Set once per invocation to the project's
         // `.neko-cache` folder so nothing is written to the OS temp directory.
         private static string _cacheRoot;
+
+        /// <summary>Forgets the failed samples of a previous build in this process.</summary>
+        public static void ResetFailures() => _failedSamples.Clear();
+
+        /// <summary>
+        /// Throws <see cref="TesseraeSamplesFailedException"/> listing every sample that
+        /// failed to compile while <c>tesserae.failOnError</c> was on. Called at the end
+        /// of a one-shot build, so one run reports all broken samples at once.
+        /// </summary>
+        public static void ThrowIfSamplesFailed()
+        {
+            if (_failedSamples.IsEmpty) return;
+
+            var lines = _failedSamples
+                .OrderBy(kv => kv.Key, StringComparer.Ordinal)
+                .Select(kv => "  " + kv.Key + ": " + kv.Value);
+
+            throw new TesseraeSamplesFailedException(
+                $"{_failedSamples.Count} Tesserae sample(s) failed to compile (tesserae.failOnError is on):"
+                + Environment.NewLine + string.Join(Environment.NewLine, lines));
+        }
 
         public static void SetCacheRoot(string cacheRoot)
         {
@@ -585,7 +617,18 @@ public static class NekoSharedRuntime
         {
             if (_pinnedTesseraeVersion != null && NuGetVersion.TryParse(_pinnedTesseraeVersion, out var pinned))
             {
-                await EnsurePackageRestored(pinned, "Tesserae");
+                try
+                {
+                    await EnsurePackageRestored(pinned, "Tesserae");
+                }
+                catch (Exception ex) when (_failOnError)
+                {
+                    // Every sample would fail the same way, so say it once and stop.
+                    throw new TesseraeSamplesFailedException(
+                        $"Tesserae {pinned} is pinned in neko.yml (tesserae.version) but could not be restored from NuGet. "
+                        + "Check that this version is published, or change the pin."
+                        + (FirstNuGetError(ex.Message) is { } nu ? " " + nu : string.Empty));
+                }
                 EnsureTransposeCompatible(pinned);
                 return pinned;
             }
@@ -710,6 +753,14 @@ public static class NekoSharedRuntime
             }
         }
 
+        // The first "error NUxxxx: ..." line of a `dotnet restore` failure, without
+        // the temp project path in front of it, or null when there is none.
+        private static string FirstNuGetError(string restoreOutput)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(restoreOutput ?? string.Empty, @"error NU\d+:[^\r\n]*");
+            return m.Success ? m.Value.Trim() : null;
+        }
+
         private static async Task EnsurePackageRestored(NuGetVersion version, string package)
         {
             var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -800,7 +851,7 @@ public static class NekoSharedRuntime
             // An outdated compiler fails every sample identically, so the first one to
             // hit it cancels the pass and is rethrown once the loop unwinds — rather
             // than compiling the whole site to collect the same error N times.
-            TransposeCompilerOutdatedException outdated = null;
+            Exception outdated = null;
             using var cts = new CancellationTokenSource();
 
             try
@@ -814,7 +865,7 @@ public static class NekoSharedRuntime
                         {
                             await CompileAsync(sample.Arguments, sample.Code, siteOutputRoot);
                         }
-                        catch (TransposeCompilerOutdatedException ex)
+                        catch (Exception ex) when (ex is TransposeCompilerOutdatedException || ex is TesseraeSamplesFailedException)
                         {
                             Interlocked.CompareExchange(ref outdated, ex, null);
                             cts.Cancel();
@@ -832,12 +883,12 @@ public static class NekoSharedRuntime
                 // The cancellation above; the real failure is rethrown below.
             }
 
-            if (outdated != null) throw outdated;
+            if (outdated != null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(outdated).Throw();
 
             Console.WriteLine($"Warmed Tesserae samples in {sw.Elapsed.TotalSeconds:n1}s");
         }
 
-        public static async Task<TesseraeCompilerResult> CompileAsync(string codeBlockArguments, string csharpCode, string siteOutputRoot)
+        public static async Task<TesseraeCompilerResult> CompileAsync(string codeBlockArguments, string csharpCode, string siteOutputRoot, string sourceLocation = null)
         {
             // --no-tesserae: no compile, no live preview. Returning null is the same
             // signal the renderer already handles for an unavailable toolchain, so the
@@ -986,6 +1037,17 @@ public static class NekoSharedRuntime
             catch (System.Exception ex)
             {
                 Console.WriteLine($"Failed to compile code for {codeBlockArguments}: {ex.Message}");
+
+                // Only the render pass knows the page, so only it records the failure;
+                // the warm pass compiles the same sample first and is reported here too.
+                if (_failOnError && sourceLocation != null)
+                {
+                    // The compiler names a temp file (".../App.cs(10,25): error CS0103: ...");
+                    // keep the file name and position, drop the folder.
+                    var firstLine = (ex.Message ?? string.Empty).Split('\n')[0].Trim();
+                    firstLine = System.Text.RegularExpressions.Regex.Replace(firstLine, @"^.*[\\/](?=[^\\/]+\(\d+,\d+\))", "");
+                    _failedSamples[sourceLocation] = firstLine;
+                }
 
                 // Transpose reports one diagnostic per line, so keep the line breaks
                 // rather than running every error together into one paragraph.

@@ -288,6 +288,7 @@ namespace Neko.Configuration
                 if (string.IsNullOrEmpty(Tesserae.Version)) Tesserae.Version = parent.Tesserae.Version;
                 if (Tesserae.MaxParallelism == 0)           Tesserae.MaxParallelism = parent.Tesserae.MaxParallelism;
                 if (Tesserae.MeasureWidth == 0)             Tesserae.MeasureWidth = parent.Tesserae.MeasureWidth;
+                if (Tesserae.FailOnError == null)           Tesserae.FailOnError = parent.Tesserae.FailOnError;
             }
         }
     }
@@ -380,6 +381,13 @@ namespace Neko.Configuration
         // 0 (default) means use the built-in default. Normal builds never measure.
         [YamlMember(Alias = "measureWidth")]
         public int MeasureWidth { get; set; }
+
+        // Fail the build when a live `tesserae` sample does not compile, or when the
+        // pinned `version` cannot be restored from NuGet. Off by default: a failed
+        // sample is then rendered as an error box and the build succeeds. Nullable so
+        // a sub-project that leaves it unset inherits the parent's value.
+        [YamlMember(Alias = "failOnError")]
+        public bool? FailOnError { get; set; }
     }
 
     // Configures `neko sync-api-docs` (also run by default before build/watch).

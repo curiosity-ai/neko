@@ -116,6 +116,10 @@ public class App { public static void Main() { /* idiomatic version */ } }
   deterministic builds — otherwise Neko resolves the latest stable version once
   and records it on disk, reusing it on every later build (no expiry). See the
   `neko-yml` skill.
+- Set `tesserae.failOnError: true` (with a pinned `version`) to make
+  `neko build` fail when a sample does not compile, instead of publishing an
+  error box. The error lists each failed sample as `page.md:line`. A pinned
+  version that is not on NuGet also stops the build.
 
 ## Tips
 

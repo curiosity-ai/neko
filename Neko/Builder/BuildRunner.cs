@@ -27,6 +27,7 @@ namespace Neko.Builder
             // Keep all on-disk Tesserae build artifacts in the project's
             // .neko-cache folder rather than the OS temp directory.
             TesseraeCompiler.SetCacheRoot(Path.Combine(inputFullPath, ".neko-cache"));
+            TesseraeCompiler.ResetFailures();
 
             var isMultiRepo = configFiles.Length > 1 || (configFiles.Length == 1 && Path.GetDirectoryName(configFiles[0]) != inputFullPath);
 
@@ -64,6 +65,10 @@ namespace Neko.Builder
                     await SearchIndexGenerator.AggregateAsync(rootOutput, subProjectOutputs);
                 }
 
+                // `tesserae.failOnError`: report every broken sample of every
+                // sub-project at once, after the whole tree was built.
+                TesseraeCompiler.ThrowIfSamplesFailed();
+
                 return rootOutput
                     ?? (output != null ? Path.GetFullPath(output) : inputFullPath);
             }
@@ -71,6 +76,7 @@ namespace Neko.Builder
             {
                 var builder = new SiteBuilder(input, output);
                 await builder.BuildAsync();
+                TesseraeCompiler.ThrowIfSamplesFailed();
                 return builder.OutputDirectory;
             }
         }

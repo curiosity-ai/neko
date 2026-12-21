@@ -54,7 +54,7 @@ links:
 | `start`     | Dev-server tweaks (`pro: true`, ports).                                    |
 | `snippets`  | Map of template variables substituted into pages.                          |
 | `imageGen`  | Defaults for the `[!img-gen]` component (system prompt, size, light/dark). |
-| `tesserae`  | Live `tesserae` sample compilation: `version` (pin) and `maxParallelism`.   |
+| `tesserae`  | Live `tesserae` sample compilation: `version` (pin), `maxParallelism`, `failOnError`. |
 
 ## Branding
 
@@ -411,6 +411,7 @@ optional.
 tesserae:
   version: "2026.6.67522"    # pin the Tesserae NuGet version (omit = resolve latest once, then reuse)
   maxParallelism: 4          # parallel compiles during the warm pass (0 = CPU count)
+  failOnError: true          # a sample that does not compile, or a pin NuGet lacks, fails the build
 ```
 
 When `version` is omitted, Neko resolves the latest version once and records it
