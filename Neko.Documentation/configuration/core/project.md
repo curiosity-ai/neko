@@ -2607,6 +2607,33 @@ tesserae:
 ```
 ===
 
+### failOnError
+
+=== failOnError : `boolean`
+
+Fails the build when a live sample cannot be produced. Defaults to `false`.
+
+- A sample that does not compile with the Tesserae version in use fails
+  `neko build` and `neko check-links`. Neko first builds the whole site, then
+  lists every failed sample with its page and line, and exits with code `1`.
+- A pinned [`version`](#version) that cannot be restored from NuGet (not
+  published, or a typo) stops the build with one error.
+
+With `false`, a sample that does not compile is rendered as an error box and the
+build succeeds. `neko watch` never stops on a broken sample: it prints the error
+and keeps serving. A sub-project inherits the value from the root `neko.yml`
+unless it sets its own.
+
+```yml
+tesserae:
+  version: "2026.12.75124"
+  failOnError: true
+```
+
+Use it with a pinned `version`, so that only a deliberate change of the pin can
+change which Tesserae the samples compile against.
+===
+
 ---
 
 ## theme

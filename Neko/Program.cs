@@ -704,6 +704,18 @@ namespace Neko
                                         + ": " + ex.Message.Replace("\r\n", " ").Replace("\n", " "));
                 return 1;
             }
+            catch (Neko.Builder.TesseraeSamplesFailedException ex)
+            {
+                // `tesserae.failOnError`: a live sample did not compile, or the pinned
+                // Tesserae version could not be restored. One line per sample, in the
+                // canonical `origin : error : text` form so CI marks the run failed.
+                foreach (var line in ex.Message.Split('\n'))
+                {
+                    var text = line.Trim();
+                    if (text.Length > 0) Console.Error.WriteLine("neko : error : " + text);
+                }
+                return 1;
+            }
             catch (OperationCanceledException)
             {
                 return 130;

@@ -112,7 +112,18 @@ namespace Neko.Extensions
                         fencedBlock.Arguments = Regex.Replace(fencedBlock.Arguments, @"\s*\bheight\s*=\s*\d+", "").Trim();
                     }
 
-                    var result = Neko.Builder.TesseraeCompiler.CompileAsync(fencedBlock.Arguments, codeString, siteOutputRoot).GetAwaiter().GetResult(); //Can't use async as Markdig doesn't expose an async method
+                    // Page and line of the sample, for the `tesserae.failOnError` report.
+                    string sourceLocation = null;
+                    var pageFile = LessonExtension.CurrentFilePath;
+                    if (!string.IsNullOrEmpty(pageFile))
+                    {
+                        var root = LessonExtension.CurrentRootDirectory;
+                        var page = (string.IsNullOrEmpty(root) ? pageFile : System.IO.Path.GetRelativePath(root, pageFile)).Replace('\\', '/');
+                        var prefix = (Neko.Builder.SiteBuilder.CurrentRoutePrefix ?? string.Empty).Trim('/');
+                        sourceLocation = (prefix.Length > 0 ? prefix + "/" + page : page) + ":" + (fencedBlock.Line + 1);
+                    }
+
+                    var result = Neko.Builder.TesseraeCompiler.CompileAsync(fencedBlock.Arguments, codeString, siteOutputRoot, sourceLocation).GetAwaiter().GetResult(); //Can't use async as Markdig doesn't expose an async method
 
                     if (result != null)
                     {
